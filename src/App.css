@@ -6,6 +6,7 @@
   background: var(--accent-bg);
   border: 2px solid transparent;
   transition: border-color 0.3s;
+  margin-top: 15px;
   margin-bottom: 24px;
 
   &:hover {
@@ -193,4 +194,20 @@ textarea {
 
 .bigMBottom {
   margin-bottom: 15px;
+}
+
+.AlignTextLeft {
+  text-align: left;
+}
+
+.desc {
+  font-size: 12px;
+}
+
+.noMBottom {
+  margin-bottom: 0px;
+}
+
+h2 {
+  margin-top: 60px;
 }

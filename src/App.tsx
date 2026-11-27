@@ -1,60 +1,34 @@
 import { useState } from 'react'
-import Papa from 'papaparse';
-import './App.css'
+import { Legend, Bar, BarChart, XAxis, YAxis, LabelList } from 'recharts';
 
-export function ProcessCSV(csv: string, startLineIndex: number): void
-{
-  const smth = Papa.parse(csv);
+import type { DataUnit } from './DataUnit';
 
-  if(Array.isArray(smth.data) && smth.data.length >= startLineIndex-1)
-  {
-    // console.log(smth.data.splice(startLineIndex));
-    const occurences: number[] = CalculateFirstNumberOccurences(smth.data.splice(startLineIndex));
-  }
-}
+import { ProcessCSV } from './DataToXML';
 
-/**
- * counts occurences of numbers in strings containing decimal numeric values (integer or floating point numbers) in a 2 dimensional string Array
- * @returns an array, in which: keys(0-9) correspond to the numbers AND values correspond to the number of their occurences
- */
-export function CalculateFirstNumberOccurences(checkedArray: Array<Array<string>>): number[]
-{
-  let occurences: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+import './App.css';
 
-  const onlyNumbersRegex = /^\d+$/;
-
-  checkedArray.forEach((rowArray: Array<string>) => {
-    rowArray.forEach((element: string) => {
-      if(onlyNumbersRegex.test(element) && Number.parseInt(element[0]) < 10 && Number.parseInt(element[0]) > -1)
-      {
-        // console.log(element[0]);
-        occurences[Number.parseInt(element[0])] += 1; 
-      }
-    });
-  });
-
-  console.log(occurences);
-  return occurences;
-}
 
 function App() {
-  // const [count, setCount] = useState(0)
-  const [headerLine, setHeaderLine] = useState(0);
+  const [headerLine, setHeaderLine] = useState(1);
   const [csv, setCsv] = useState("");
+  const [chartData, setChartData] = useState<DataUnit[]>([]);
 
   return (
     <>
-      <h1>Bennfordův zákon</h1>
-      
+      <h1>Bennford's law</h1>
+     
       <div>
-        <p>Line on which headers are:</p>
-        <input 
-          type="number" 
-          min="1" 
-          value={headerLine} 
+        <p>Starting from line:</p>
+        <input
+          type="number"
+          min="1"
+          value={headerLine}
           onChange={(e)=>{
             try{
-              setHeaderLine(e.target.valueAsNumber);
+              if(e.target.valueAsNumber > 0)
+              {
+                setHeaderLine(e.target.valueAsNumber);
+              }
             } finally {}
           }}
           className='bigMBottom'
@@ -62,12 +36,43 @@ function App() {
 
         <p className='mediumMBottom'>CSV:</p>
         <textarea placeholder="CSV File Contents" value={csv} onChange={(e)=>setCsv(e.target.value)}/>
-        <button onClick={()=>ProcessCSV(csv, headerLine)}>
-          Vypočítat
+        <button className='counter' onClick={()=>setChartData(ProcessCSV(csv, headerLine-1))}>
+          Calculate
         </button>
+        
+        <h2 className='AlignTextLeft noMBottom'>Graph</h2>
+        <p className="AlignTextLeft desc">The first value of bennford law's values is the first value in your data</p>
+
+        <BarChart
+          style={{ width: '100%', maxHeight: '70vh', aspectRatio: 1.618 }}
+          data={chartData}
+          margin={{ top: 25, right: 30, left: 20, bottom: 25 }}
+          barGap={0}
+          barCategoryGap={3}
+
+        >
+          <XAxis
+            dataKey="name"
+            label={{ position: 'insideBottomRight', value: 'Digit', offset: -10, dx: -20 }}
+          />
+          <YAxis
+            label={{ position: 'insideTopLeft', value: 'Occurences', offset: -10, dy: 100, angle: -90}}
+          />
+          
+          <Bar dataKey="bennford" fill="#2b6efb" barSize={40} name="Benford's law">
+            <LabelList dataKey="bennford" position="top" formatter={label => `${Number(label) < 1000 ? Math.round(Number(label)) : (Number(label) / 1000).toFixed(3) + 'k'}`} fontSize={11} fill='var(--text-h)'/>
+          </Bar>
+          
+          <Bar dataKey="your_data" fill="#fb542b" barSize={40} name="Your data">
+            <LabelList dataKey="your_data" position="top" formatter={label => `${Number(label) < 1000 ? Math.round(Number(label)) : (Number(label) / 1000).toFixed(3) + "k"}`} fontSize={11} fill='var(--text-h)' />
+          </Bar>
+
+          <Legend position="insideTopRight" offset={20} />
+        </BarChart>
       </div>
     </>
   )
 }
+
 
 export default App
